@@ -41,7 +41,7 @@ $("selectorMes").addEventListener("change",e=>{const m=e.target.value;if(datos.m
 $("btnNuevoMes").addEventListener("click",()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-3);$("nuevoMes").min=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;$("nuevoMes").value=mesDeHoy();$("modalMes").showModal();});
 $("btnCancelarMes").addEventListener("click",()=>$("modalMes").close());
 $("btnGuardarMes").addEventListener("click",()=>{const mes=$("nuevoMes").value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)){aviso("Selecciona un mes válido.");return;}const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-3);const mesMin=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;if(mes<mesMin){aviso("Solo puedes seleccionar hasta tres meses atrás.");return;}const existe=Boolean(datos.meses[mes]);if(guardar(c=>{if(!c.meses[mes]){c.meses[mes]={};c.tarjetas.forEach(t=>{c.meses[mes][t.id]={monto:0,fecha:"",pagado:false};});}c.mesActual=mes;})){$("modalMes").close();dibujar();aviso(existe?"Mes abierto correctamente.":"Nuevo mes preparado.");}});
-function abrirMesAutomatico(){if(errorInicial)return;const hoy=mesDeHoy();if(datos.ultimoMesAutomatico===hoy)return;if(guardar(c=>{if(!c.meses[hoy])c.meses[hoy]=Object.fromEntries(c.tarjetas.map(t=>[t.id,{monto:0,fecha:'',pagado:false}]));c.mesActual=hoy;c.ultimoMesAutomatico=hoy;}))dibujar();}
+function abrirMesAutomatico(){if(errorInicial)return;const hoy=mesDeHoy();if(datos.reinicioMensual===false||datos.ultimoMesAutomatico===hoy)return;if(guardar(c=>{if(!c.meses[hoy])c.meses[hoy]=Object.fromEntries(c.tarjetas.map(t=>[t.id,{monto:0,fecha:'',pagado:false}]));c.mesActual=hoy;c.ultimoMesAutomatico=hoy;}))dibujar();}
 abrirMesAutomatico();dibujar();if(errorInicial)aviso("No se pudieron recuperar los datos anteriores.");
 
 // Sobres: se integran a la misma clave de almacenamiento sin alterar tarjetas.
@@ -50,7 +50,7 @@ const idNuevo=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 const redondear=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
 const fechaHora=iso=>iso?new Date(iso).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}):'—';
 const capitalHistorico=s=>redondear((s.movimientos||[]).reduce((a,m)=>a+(m.tipo==='deposito'?1:-1)*Number(m.monto||0),0));
-const capital=s=>s.archivadoEn?capitalHistorico(s):aportadoMes(s);
+const capital=s=>s.archivadoEn||datos.reinicioMensual===false?capitalHistorico(s):aportadoMes(s);
 const aportadoMes=s=>redondear((s.movimientos||[]).filter(m=>{const d=new Date(m.fecha);return !Number.isNaN(d.getTime())&&`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`===mesDeHoy();}).reduce((a,m)=>a+(m.tipo==='deposito'?1:-1)*Number(m.monto||0),0));
 function dibujarSobres(){
  const activos=datos.sobres.filter(s=>!s.archivadoEn),archivados=datos.sobres.filter(s=>s.archivadoEn);
@@ -78,13 +78,17 @@ $('btnExportar').onclick=()=>{try{const contenido=JSON.stringify({formato:'gesto
 function validarRespaldo(o){const d=o?.formato==='gestor-pagos'?o.datos:o;if(!d||!Array.isArray(d.tarjetas)||!d.meses||typeof d.meses!=='object'||Array.isArray(d.meses)||typeof d.mesActual!=='string'||!d.meses[d.mesActual]|| (d.sobres!==undefined&&!Array.isArray(d.sobres)))throw Error('El archivo no es un respaldo válido.');for(const s of d.sobres||[]){if(!s||typeof s.id!=='string'||typeof s.nombre!=='string'||!Number.isFinite(Number(s.semanal))||!Array.isArray(s.movimientos))throw Error('El archivo contiene sobres inválidos.');for(const m of s.movimientos){if(!['deposito','retiro'].includes(m.tipo)||!Number.isFinite(Number(m.monto))||Number(m.monto)<=0||typeof m.fecha!=='string')throw Error('El historial de movimientos es inválido.');}}return {...d,sobres:d.sobres||[]};}
 $('archivoRespaldo').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>12*1024*1024)throw Error('El respaldo es demasiado grande.');respaldoPendiente=validarRespaldo(JSON.parse(await file.text()));$('modalImportar').showModal();}catch(err){respaldoPendiente=null;aviso(err.message||'No se pudo leer el archivo.');}finally{e.target.value='';}};
 $('cancelarImportar').onclick=()=>{$('modalImportar').close();respaldoPendiente=null;};
-$('confirmarImportar').onclick=()=>{if(!respaldoPendiente)return;try{localStorage.setItem(CLAVE,JSON.stringify(respaldoPendiente));datos=respaldoPendiente;respaldoPendiente=null;$('modalImportar').close();dibujar();dibujarSobres();aviso('Respaldo restaurado.');}catch(e){aviso('No se pudo restaurar. Revisa el espacio disponible.');}};
+$('confirmarImportar').onclick=()=>{if(!respaldoPendiente)return;try{localStorage.setItem(CLAVE,JSON.stringify(respaldoPendiente));datos=respaldoPendiente;respaldoPendiente=null;$('modalImportar').close();abrirMesAutomatico();dibujar();dibujarSobres();sincronizarAjustes();aviso('Respaldo restaurado.');}catch(e){aviso('No se pudo restaurar. Revisa el espacio disponible.');}};
 $('btnOptimizar').onclick=()=>{try{dibujar();dibujarSobres();aviso('Vista actualizada. No se borraron datos.');}catch(e){aviso('No se pudo actualizar la vista.');}};
 dibujarSobres();
 function revisarCambioMensual(){if(document.hidden||document.querySelector('dialog[open]'))return;abrirMesAutomatico();dibujarSobres();}
 window.addEventListener('pageshow',revisarCambioMensual);
 document.addEventListener('visibilitychange',revisarCambioMensual);
 setInterval(revisarCambioMensual,60000);
+function sincronizarAjustes(){const b=$('reinicioMensual');if(b)b.checked=datos.reinicioMensual!==false;const t=$('etiquetaCapital');if(t)t.textContent=datos.reinicioMensual===false?'Capital acumulado en sobres activos':'Capital del mes en sobres activos';}
+const ajusteMensual=$('reinicioMensual');
+if(ajusteMensual){sincronizarAjustes();ajusteMensual.addEventListener('change',()=>{const activo=ajusteMensual.checked;if(guardar(c=>{c.reinicioMensual=activo;if(activo)delete c.ultimoMesAutomatico;})){abrirMesAutomatico();dibujarSobres();}sincronizarAjustes();});}
+
 
 // Evita escribir o pegar importes superiores al máximo, sin modificar registros guardados.
 (function limitarEntradaMonetaria(){
