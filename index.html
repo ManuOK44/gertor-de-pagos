@@ -18,7 +18,7 @@
 <body>
 <header class="encabezado">
   <div class="marca"><div class="logo">$</div><div style="text-align:left"><h1>Finovix</h1><p>Tus finanzas en orden</p></div></div>
-  <label class="tema-control" for="interruptorTema"><span class="tema-texto">Cambiar a oscuro</span><span class="tema-switch"><input id="interruptorTema" type="checkbox" role="switch" aria-label="Activar modo oscuro"><span class="tema-pista"></span></span></label>
+  <button type="button" id="abrirAjustes" class="boton" aria-label="Configuración" style="background:#ffffff20;color:white;font-size:23px;line-height:1;padding:12px">⚙</button>
 </header>
 <main class="contenedor"><nav class="pestanas"><button class="pestana activa" data-tab="tarjetas">Mis tarjetas</button><button class="pestana" data-tab="sobres">Mis sobres</button></nav><div id="seccionTarjetas">
   <section class="resumen">
@@ -32,11 +32,11 @@
   <section id="listaTarjetas" class="lista-tarjetas"></section>
   <section class="informacion"><span class="icono-info">i</span><p>Registra manualmente los pagos para no generar intereses. Usa imágenes de logos, no fotos que muestren números de tarjeta, CVV u otros datos privados.</p></section>
 </div><div id="seccionSobres" hidden>
-<section class="resumen"><p class="texto-suave">Capital del mes en sobres activos</p><h2 id="totalCapital">$0.00</h2><div class="resumen-inferior"><span id="cuentaSobres"></span><span id="totalSemanal"></span></div><p class="nota" id="totalMensual"></p><p class="nota" id="depositadoMes"></p></section>
+<section class="resumen"><p class="texto-suave" id="etiquetaCapital">Capital del mes en sobres activos</p><h2 id="totalCapital">$0.00</h2><div class="resumen-inferior"><span id="cuentaSobres"></span><span id="totalSemanal"></span></div><p class="nota" id="totalMensual"></p><p class="nota" id="depositadoMes"></p></section>
 <div class="encabezado-seccion"><div><h2>Mis sobres</h2><p>Aportaciones y movimientos.</p></div><button class="boton boton-verde" id="btnAgregarSobre">+ Agregar</button></div><section id="listaSobres" class="lista-tarjetas"></section><div class="encabezado-seccion"><div><h2>Sobres archivados</h2><p>Se conserva su historial.</p></div></div><section id="listaArchivados" class="lista-tarjetas"></section></div>
-<section class="herramientas mantenimiento"><h2>Seguridad y mantenimiento</h2><p class="nota">Los datos se guardan en este navegador. Descarga respaldos periódicamente.</p><button class="boton boton-secundario" id="btnExportar">Descargar respaldo</button><label for="archivoRespaldo">Importar respaldo (.json)</label><input type="file" id="archivoRespaldo" accept=".json,application/json"><button class="boton boton-secundario" id="btnOptimizar">Optimizar aplicación</button></section>
+
 <section class="apoyo-desarrollador"><h2>❤️ Apoya al desarrollador</h2><p>Si esta aplicación te ha sido útil, puedes apoyar su desarrollo con una aportación voluntaria de cualquier cantidad.</p><div class="apoyo-datos"><span>Mercado Pago · CLABE interbancaria</span><strong class="apoyo-clabe" id="clabeApoyo">722969020037797824</strong><button type="button" class="boton boton-verde" id="copiarClabeApoyo">Copiar CLABE</button><span class="apoyo-estado" id="estadoClabeApoyo" role="status"></span></div><p>¡Muchas gracias por tu apoyo!</p></section><footer><p>Tus finanzas, bajo tu control.</p><p>Información guardada en este navegador.</p></footer></main>
-<dialog id="modalTarjeta"><form id="formTarjeta">
+<dialog id="modalAjustes"><div class="confirmacion"><h2>Configuración</h2><label for="interruptorTema" style="display:flex;align-items:center;justify-content:space-between;color:var(--texto)"><span>Modo oscuro</span><span class="tema-switch"><input id="interruptorTema" type="checkbox" role="switch"><span class="tema-pista"></span></span></label><label for="colorFinovix">Color de la aplicación</label><select id="colorFinovix"><option value="clasico">Azul y verde</option><option value="azul">Azul</option><option value="morado">Morado</option><option value="rosa">Rosa</option><option value="naranja">Naranja</option><option value="negro">Negro</option></select><label for="reinicioMensual" style="display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--texto)"><span>Reinicio mensual automático</span><span class="tema-switch"><input id="reinicioMensual" type="checkbox" role="switch"><span class="tema-pista"></span></span></label><p class="nota">Activado: las tarjetas abren el mes actual y los sobres muestran solo el capital del mes. Desactivado: los sobres muestran el capital acumulado y los meses se eligen manualmente. El historial se conserva.</p><section class="herramientas" style="padding:0;margin:10px 0 0;background:transparent"><h2>Seguridad y mantenimiento</h2><p class="nota">Los datos se guardan en este navegador. Descarga respaldos periódicamente.</p><button class="boton boton-secundario" id="btnExportar">Descargar respaldo</button><label for="archivoRespaldo">Importar respaldo (.json)</label><input type="file" id="archivoRespaldo" accept=".json,application/json"><button class="boton boton-secundario" id="btnOptimizar">Optimizar aplicación</button></section><button type="button" class="boton boton-verde" id="cerrarAjustes">Listo</button></div></dialog><dialog id="modalTarjeta"><form id="formTarjeta">
   <h2 id="tituloModal">Agregar tarjeta</h2><p class="subtitulo-modal">Registra o modifica los datos de tu tarjeta.</p>
   <label for="nombreTarjeta">Nombre de la tarjeta</label><input id="nombreTarjeta" type="text" maxlength="40" placeholder="Ej. BBVA" required>
   <label for="montoTarjeta">Pago para no generar intereses ($)</label><input id="montoTarjeta" type="number" min="0" step="0.01" required max="100000000">
@@ -51,12 +51,14 @@
 <dialog id="modalMovimiento"><form id="formMovimiento"><h2 id="tituloMovimiento">Movimiento</h2><p class="subtitulo-modal" id="detalleMovimiento"></p><label for="montoMovimiento">Cantidad ($)</label><input id="montoMovimiento" type="number" min="0.01" step="0.01" required max="100000000"><div class="acciones-modal"><button type="button" class="boton boton-secundario" id="cancelarMovimiento">Cancelar</button><button type="submit" class="boton boton-verde">Confirmar</button></div></form></dialog>
 <dialog id="modalAccionSobre"><div class="confirmacion"><h2 id="tituloAccionSobre">Archivar sobre</h2><p id="detalleAccionSobre"></p><div class="acciones-modal"><button type="button" class="boton boton-secundario" id="cancelarAccionSobre">Cancelar</button><button type="button" class="boton boton-verde" id="confirmarAccionSobre">Confirmar</button></div></div></dialog>
 <dialog id="modalImportar"><div class="confirmacion"><h2>Restaurar respaldo</h2><p>Se reemplazarán todos los datos actuales. Descarga antes una copia de seguridad.</p><div class="acciones-modal"><button type="button" class="boton boton-secundario" id="cancelarImportar">Cancelar</button><button type="button" class="boton boton-rojo" id="confirmarImportar">Reemplazar datos</button></div></div></dialog><div id="aviso" class="aviso" role="status"></div>
-<script src="app.js?v=9"></script>
-<script src="tema.js?v=3"></script>
+<script src="app.js?v=10"></script><script>
+(function(){const modal=document.getElementById('modalAjustes'),sel=document.getElementById('colorFinovix');document.getElementById('abrirAjustes').onclick=()=>modal.showModal();document.getElementById('cerrarAjustes').onclick=()=>modal.close();const colors={azul:['#16447a','#1763bb'],morado:['#45266c','#7941b1'],rosa:['#722b50','#b82d73'],naranja:['#783b13','#a84d0b'],negro:['#202124','#45484f']};function aplicar(){const c=colors[sel.value],r=document.documentElement;for(const [i,k] of ['--azul','--verde'].entries()){if(c)r.style.setProperty(k,c[i]);else r.style.removeProperty(k);}try{localStorage.setItem('finovixColor_v1',sel.value)}catch(e){}}try{sel.value=localStorage.getItem('finovixColor_v1')||'clasico';}catch(e){}if(!sel.value)sel.value='clasico';aplicar();sel.onchange=aplicar;})();
+</script>
+<script src="tema.js?v=4"></script>
 <script>
 (function(){
   // Busca cambios al abrir la aplicación sin tocar localStorage.
-  const VERSION_FINOVIX='20261205-1';
+  const VERSION_FINOVIX='20261205-2';
   let verificando=false;
   async function revisarVersion(){
     if(verificando || !navigator.onLine || document.visibilityState==='hidden')return;
